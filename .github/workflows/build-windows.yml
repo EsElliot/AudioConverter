@@ -1,0 +1,59 @@
+
+name: Build AudioConverter for Windows
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Download repository
+        uses: actions/checkout@v4
+
+      - name: Install Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Download FFmpeg
+        shell: pwsh
+        run: |
+          Invoke-WebRequest `
+            -Uri "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip" `
+            -OutFile ffmpeg.zip
+
+          Expand-Archive ffmpeg.zip -DestinationPath ffmpeg
+
+          $exe = Get-ChildItem ffmpeg -Filter ffmpeg.exe -Recurse |
+            Select-Object -First 1
+
+          Copy-Item $exe.FullName ffmpeg.exe
+
+      - name: Install dependencies
+        run: |
+          python -m pip install customtkinter pyinstaller
+
+      - name: Build EXE
+        run: |
+          python -m PyInstaller --noconfirm --clean --onefile --windowed `
+            --name AudioConverter `
+            --icon AudioConverter.ico `
+            --collect-all customtkinter `
+            --add-data "AudioConverter.ico;." `
+            --add-binary "ffmpeg.exe;." `
+            audio_converter_m3e.pyw
+
+      - name: Upload EXE
+        uses: actions/upload-artifact@v4
+        with:
+          name: AudioConverter-Windows-x64
+          path: dist/AudioConverter.exe
+          retention-days: 30
