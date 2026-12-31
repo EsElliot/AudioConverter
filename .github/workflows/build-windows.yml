@@ -1,5 +1,5 @@
 
-name: Build AudioConverter for Windows
+name: Build AudioConverter
 
 on:
   workflow_dispatch:
@@ -15,13 +15,13 @@ jobs:
     runs-on: windows-latest
 
     steps:
-      - name: Download repository
-  uses: actions/checkout@v4
-  with:
-    ref: main
-    fetch-depth: 0
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
 
-      - name: Install Python
+      - name: Setup Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -29,22 +29,17 @@ jobs:
       - name: Download FFmpeg
         shell: pwsh
         run: |
-          Invoke-WebRequest `
-            -Uri "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip" `
-            -OutFile ffmpeg.zip
-
+          Invoke-WebRequest "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip" -OutFile ffmpeg.zip
           Expand-Archive ffmpeg.zip -DestinationPath ffmpeg
-
-          $exe = Get-ChildItem ffmpeg -Filter ffmpeg.exe -Recurse |
-            Select-Object -First 1
-
+          $exe = Get-ChildItem ffmpeg -Filter ffmpeg.exe -Recurse | Select-Object -First 1
           Copy-Item $exe.FullName ffmpeg.exe
 
-      - name: Install dependencies
+      - name: Install libraries
         run: |
           python -m pip install customtkinter pyinstaller
 
       - name: Build EXE
+        shell: pwsh
         run: |
           python -m PyInstaller --noconfirm --clean --onefile --windowed `
             --name AudioConverter `
